@@ -1,0 +1,263 @@
+{
+ "model": "allenai/OLMo-2-0425-1B",
+ "mmlu": {
+  "correct": 423,
+  "n": 1000,
+  "acc": 0.423,
+  "per_subject": {
+   "abstract_algebra": [
+    3,
+    6
+   ],
+   "anatomy": [
+    3,
+    6
+   ],
+   "astronomy": [
+    4,
+    9
+   ],
+   "business_ethics": [
+    2,
+    7
+   ],
+   "clinical_knowledge": [
+    8,
+    18
+   ],
+   "college_biology": [
+    5,
+    14
+   ],
+   "college_chemistry": [
+    2,
+    6
+   ],
+   "college_computer_science": [
+    3,
+    6
+   ],
+   "college_mathematics": [
+    0,
+    6
+   ],
+   "college_medicine": [
+    5,
+    12
+   ],
+   "college_physics": [
+    4,
+    9
+   ],
+   "computer_security": [
+    7,
+    8
+   ],
+   "conceptual_physics": [
+    2,
+    8
+   ],
+   "econometrics": [
+    3,
+    10
+   ],
+   "electrical_engineering": [
+    3,
+    8
+   ],
+   "elementary_mathematics": [
+    6,
+    24
+   ],
+   "formal_logic": [
+    3,
+    12
+   ],
+   "global_facts": [
+    1,
+    5
+   ],
+   "high_school_biology": [
+    13,
+    23
+   ],
+   "high_school_chemistry": [
+    7,
+    23
+   ],
+   "high_school_computer_science": [
+    6,
+    10
+   ],
+   "high_school_european_history": [
+    5,
+    8
+   ],
+   "high_school_geography": [
+    6,
+    14
+   ],
+   "high_school_government_and_politics": [
+    10,
+    22
+   ],
+   "high_school_macroeconomics": [
+    14,
+    36
+   ],
+   "high_school_mathematics": [
+    6,
+    21
+   ],
+   "high_school_microeconomics": [
+    8,
+    20
+   ],
+   "high_school_physics": [
+    5,
+    11
+   ],
+   "high_school_psychology": [
+    16,
+    31
+   ],
+   "high_school_statistics": [
+    5,
+    16
+   ],
+   "high_school_us_history": [
+    5,
+    10
+   ],
+   "high_school_world_history": [
+    4,
+    10
+   ],
+   "human_aging": [
+    6,
+    15
+   ],
+   "human_sexuality": [
+    8,
+    10
+   ],
+   "international_law": [
+    4,
+    6
+   ],
+   "jurisprudence": [
+    7,
+    14
+   ],
+   "logical_fallacies": [
+    10,
+    17
+   ],
+   "machine_learning": [
+    2,
+    10
+   ],
+   "management": [
+    5,
+    10
+   ],
+   "marketing": [
+    7,
+    14
+   ],
+   "medical_genetics": [
+    6,
+    9
+   ],
+   "miscellaneous": [
+    29,
+    52
+   ],
+   "moral_disputes": [
+    13,
+    29
+   ],
+   "moral_scenarios": [
+    21,
+    64
+   ],
+   "nutrition": [
+    9,
+    20
+   ],
+   "philosophy": [
+    10,
+    25
+   ],
+   "prehistory": [
+    14,
+    21
+   ],
+   "professional_accounting": [
+    7,
+    17
+   ],
+   "professional_law": [
+    29,
+    102
+   ],
+   "professional_medicine": [
+    6,
+    19
+   ],
+   "professional_psychology": [
+    21,
+    46
+   ],
+   "public_relations": [
+    3,
+    8
+   ],
+   "security_studies": [
+    6,
+    11
+   ],
+   "sociology": [
+    8,
+    12
+   ],
+   "us_foreign_policy": [
+    8,
+    10
+   ],
+   "virology": [
+    5,
+    13
+   ],
+   "world_religions": [
+    5,
+    17
+   ]
+  }
+ },
+ "gsm8k": {
+  "correct": 50,
+  "n": 200,
+  "acc": 0.25,
+  "examples": [
+   {
+    "q": "Carmen has $100, Samantha has $25 more than Carmen, and Daisy has $50 more than Samantha. ",
+    "got": "325",
+    "want": "400",
+    "gen": "Carmen has 100 - 25 = $<<100-25=75>>75.\nSamantha has 75 + 25 = $<<75+25=100>>100.\nDaisy has 100 + 50 = $<<100+50=150>>150.\nSo all three girls have 75 + 100 + 150 = $<<75+100+150=325>>325 combined.\n###"
+   },
+   {
+    "q": "A cat eats nine sausages in 30 minutes. A dog can eat the same number of sausages in 2/3 t",
+    "got": "5.33",
+    "want": "25",
+    "gen": "The cat takes 30/9 = <<30/9=3.33>>3.33 minutes to eat the sausages.\nThe dog takes 2/3 * 3.33 = <<2/3*3.33=2>>2 minutes to eat the sausages.\nThe average time the two take the eat the sausages is 2 + 3."
+   },
+   {
+    "q": "Four children are playing together\u2014Akbar, Alessandro, Helene, and Wilfred. Helene is twice",
+    "got": "11",
+    "want": "3",
+    "gen": "The average age of the group is 20/4 = $<<20/4=5>>5.\nHelene is twice as old as the average age of the group, so she is 2 * 5 = $<<2*5=10>>10 years old.\nAkbar is 3 years old, and Alessandro is 4 years "
+   }
+  ]
+ }
+}

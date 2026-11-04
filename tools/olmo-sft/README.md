@@ -24,6 +24,8 @@ Pinned versions actually used for the post are recorded in `requirements.txt`.
 | `check_env.py` | Verifies the GPU is usable and prints driver/runtime/package versions | required |
 | `verify_tokenizer.py` | Prints the tokenizer and chat-template facts the post asserts, read off the published tokenizers | no |
 | `base_probes.py` | Experiments A–H: continuation, few-shot, perplexity, stopping rate, format compliance | required |
+| `capability_bench.py` | MMLU (5-shot, letter logits) and GSM8K (8-shot, generated) | required |
+| `sft_lora.py` | LoRA instruction tuning on a slice of the Tulu 3 mixture | required |
 
 Run them with the venv's interpreter:
 
@@ -62,6 +64,14 @@ Recorded here so a rerun can be checked against them:
 | Perplexity, 169 tokens of ordinary prose | 9.19 | 9.28 | 11.48 |
 | Perplexity, same words shuffled | 392.45 | 393.19 | 565.95 |
 | Perplexity, one token repeated 60x | 4.37 | 3.46 | 26313.75 |
+| MMLU, 1000 q, 5-shot | 42.3% | 41.4% | 41.1% |
+| GSM8K, 200 q, 8-shot | 25.0% | 29.0% | 39.5% |
+
+Capability numbers use the same raw prompt for every checkpoint, with no chat
+template, so a difference reads as capability rather than presentation. They are
+therefore not comparable to the OLMo model cards, which evaluate in chat format.
+Only the official checkpoint's GSM8K gain is significant (+14.5, z = 3.1); every
+other difference is inside the noise. Full output in `results-capability-*.json`.
 
 Raw captures are in `results-base.txt`, `results-sft.txt`, and `results-ours.txt`.
 

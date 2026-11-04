@@ -2,8 +2,8 @@
 
 > **Status: draft, substantially complete.** Every result in this post has been run and
 > every number comes from a real artifact; nothing is estimated. What remains is marked
-> `TODO` inline: the KV cache implementation, a capability benchmark, and four figures.
-> See the working notes at the end. Delete this block and that one before publishing.
+> `TODO` inline: the KV cache implementation and the figures listed in the working
+> notes at the end. Delete this block and those notes before publishing.
 
 The [earlier post](https://mfaulk.github.io/2026/01/13/transformers.html) showed how to build and train a Transformer based on the architecture from the paper Attention is All You Need. The encoder-decoder architecture was designed for sequence-to-sequence tasks like translation, where there is a clear separation between the model's input (e.g., text in one language), and the model's output (e.g. text in another language). That kind of translation is useful, but it's pretty far from the kind of flexible interaction and tool usage that we now associate with LLMs and agents. This post is about answering the question,
 
@@ -839,7 +839,7 @@ Pulling it together, the base model's two baseline numbers for the evaluation se
 
 The qualitative picture is consistent across all eight experiments. This model has knowledge (Paris, 8 legs, 5-7-5, the JSON schema), fluency (every generation is grammatical), and genuine few-shot task ability (translation, format mapping). What it does not have is any notion that its input is a *request*. Given an instruction it continues the instruction. Given a question it answers and then asks more questions. Given a constraint it ignores the constraint. Given a function it writes three.
 
-So the framing from the top of the post survives contact with the data, with one correction. Base models are not incapable; they are not oriented toward the request frame. But "with the right prompt it will answer questions and write working code" needs qualifying: with the right prompt it will *enter the answering frame*, and what it produces there is bounded by what a 1.5B-parameter model can do, which on a moving-average implementation is not much. Instruction tuning is about the frame. It is not going to fix the moving average.
+So the framing from the top of the post survives contact with the data, with one correction. Base models are not incapable; they are not oriented toward the request frame. But "with the right prompt it will answer questions and write working code" needs qualifying: with the right prompt it will *enter the answering frame*, and what it produces there is bounded by what a 1.5B-parameter model can do, which on a moving-average implementation is not much. Instruction tuning is about the frame. Whether it also fixes the moving average is a separate question, and the capability benchmarks later in this post answer it with a qualified no.
 
 ---
 
@@ -1210,7 +1210,7 @@ Now the other half, which is where the interesting results are.
 
 > Orange
 
-Flawless compliance, wrong answer. The base model, asked the same thing, said "The answer is yellow" and then rambled into self-contradiction and invented chemistry. Between those two, SFT has fixed the form completely and made the content no better — arguably worse, since the base model at least said "yellow" first. If there is a single exhibit for the claim that instruction tuning changes how a model responds rather than what it knows, this is it.
+Flawless compliance, wrong answer. The base model, asked the same thing, said "The answer is yellow" and then rambled into self-contradiction and invented chemistry. Between those two, SFT has fixed the form completely and made the content no better — arguably worse, since the base model at least said "yellow" first. An anecdote like this is where the claim that instruction tuning changes form rather than knowledge usually stops. The benchmarks below are where it gets tested, and where it turns out to need a caveat.
 
 Experiment B says the same thing less amusingly. Asked for a moving average, the SFT model produces a different wrong implementation, this time with unreachable dead code:
 
@@ -1244,7 +1244,51 @@ The real lesson of the comparison is more precise than "more data is better." SF
 
 It also explains the alignment tax asymmetry. Our fine-tune pays almost no perplexity penalty precisely *because* it changed so little — the tax and the benefit are the same transaction, and you cannot have one without the other.
 
-**TODO(run):** a capability benchmark that is not about format, a GSM8K or MMLU subset, to put a number on the knowledge side of the tax rather than inferring it from the banana.
+### Capability, measured rather than argued
+
+Everything so far measures form. The claim that SFT leaves capability alone has been resting on a wrong-but-well-formatted banana and a moving average that is broken identically before and after, which is suggestive and not a measurement. So: MMLU at five shots, scored by comparing the logits of `" A"`, `" B"`, `" C"`, `" D"` at the answer position, and GSM8K at eight shots, generated and scored by extracting the final number.
+
+Both use the *same raw prompt for all three models*, with no chat template even for the post-trained ones. That is deliberate. Format compliance already has its own measurement, and holding the prompt fixed is the only way to read a difference here as a difference in capability rather than in presentation. One consequence worth stating: these numbers are not comparable to the OLMo model cards', which are produced in chat format with a different harness.
+
+| | MMLU (1,000 questions, 5-shot) | GSM8K (200 questions, 8-shot) |
+| --- | --- | --- |
+| Base | **42.3%** ± 3.1 | **25.0%** ± 6.0 |
+| Ours (4k, LoRA) | 41.4% ± 3.1 | 29.0% ± 6.3 |
+| Official SFT (866k) | 41.1% ± 3.0 | **39.5%** ± 6.8 |
+
+Intervals are 95%. Against the base model, the differences are:
+
+| | MMLU | GSM8K |
+| --- | --- | --- |
+| Ours | −0.9 ($z = -0.4$) | +4.0 ($z = +0.9$) |
+| Official SFT | −1.2 ($z = -0.5$) | **+14.5** ($z = +3.1$) |
+
+**MMLU does not move.** All three models land within a point and a half of each other, comfortably inside the noise. Whatever instruction tuning did, it neither taught this model anything about world knowledge nor took any away. That is the result the post predicted, and it is the stronger half of the "no new knowledge" claim because MMLU is broad and nothing in the SFT mixture targets it.
+
+**GSM8K moves a lot, and that is a problem for how I had phrased things.** The official checkpoint gains 14.5 points, which at $z = 3.1$ is not noise. I had written that instruction tuning "does not make the model smarter," and on this evidence that is too strong.
+
+The explanation is sitting in the source table from earlier. The Tülu mixture contains roughly 50,000 GSM8K-derived examples and another 64,000 from NuminaMath: about 114,000 examples of worked mathematics, or 13% of the whole. The official SFT model is not having a latent ability unlocked. It is being *trained on the task*, with more in-domain data than most people would use to fine-tune a model for mathematics specifically.
+
+And the generations confirm this is about correctness rather than form. Eight-shot prompting gives the base model the format for free, and it uses it:
+
+```
+Carmen has 100 - 25 = <<100-25=75>>75.
+Samantha has 75 + 25 = <<75+25=100>>100.
+Daisy has 100 + 50 = <<100+50=150>>150.
+So all three girls have 75 + 100 + 150 = <<75+100+150=325>>325 combined.   [want 400]
+```
+
+Perfectly shaped, annotations and all, and wrong from the first line — it subtracts where it should add. The official SFT model, same question:
+
+```
+Samantha has 100 + 25 = <<100+25=125>>125 dollars.
+Daisy has 125 + 50 = <<125+50=175>>175 dollars.
+All three girls have 100 + 125 + 175 = <<100+125+175=400>>400 dollars combined.   [want 400]
+```
+
+Same format, right answer. So the 14.5 points are arithmetic and problem setup, not presentation.
+
+Our own fine-tune sits in between at +4.0, which at $z = 0.9$ is not significant on its own. It drew 279 GSM8K and 321 NuminaMath examples, about 600 against the official recipe's 114,000. A nominal gain of a quarter the size from half a percent of the math data is consistent with a dose-response and nowhere near enough evidence to demonstrate one. Reporting it as a trend would be overreading a single underpowered cell.
 
 There is published evidence for what to expect from the stages beyond SFT. The Instruct model card reports averages across eleven benchmarks for each post-training stage of this exact model:
 
@@ -1311,18 +1355,17 @@ One small consolation, and a reminder not to read too much into any single gener
 
 The limits, stated plainly. The evaluation sets are tiny, 48 generations for the stopping rate and 64 for format compliance, so a difference of a few percent means nothing, though the differences that carry the argument here are 20 to 90 points wide. Eight seeds per prompt is enough to see a distribution and not enough for a confidence interval. There is one training run at one seed with no hyperparameter search, so "LoRA at rank 16 on 4,000 examples" is one point in a space, not a characterization of LoRA. Perplexity is measured on three short passages rather than a corpus. And the format checkers are mechanical, which makes them reproducible and also gameable: `no_commas` can be satisfied by accident, and nothing in the suite rewards a *good* answer.
 
-Most importantly, we never measured capability directly. The claim that SFT does not make the model smarter rests on code completion failing identically before and after, on a wrong-but-well-formatted banana, and on a perplexity table — not on a benchmark.
-
-**TODO(run):** a GSM8K or MMLU subset across all three models, to put a number on that rather than an argument.
+The capability benchmarks are small too: 1,000 MMLU questions give roughly a three-point interval and 200 GSM8K questions a six-point one, so only the official checkpoint's GSM8K gain clears the bar. Everything else in that table is a measurement of noise, and should be read as "no detectable difference" rather than as a small effect.
 
 What the post is entitled to claim, on this evidence:
 
 - Supervised instruction tuning reliably and dramatically changes *how* a model responds: stopping went 27% → 83%, format compliance 14% → 97%, and the base model's inability to answer a bare instruction at any of eight seeds became an ability to do so at all eight.
-- It does not appear to change what the model knows. Every failure of correctness we could check survived the transition, and one of them got worse.
+- It adds no general knowledge. MMLU is flat across all three models, within noise in both directions.
+- It does improve tasks its training data covers, and the improvement is not small. GSM8K rises 14.5 points for the official checkpoint, which trains on about 114,000 worked mathematics problems. This is ordinary supervised learning on in-domain data rather than anything specific to instruction tuning, and it is worth separating from the format story it tends to get bundled with.
 - A few thousand examples and twenty-two minutes buys a substantial fraction of the behavioral change, three quarters of the stopping improvement, but buys it as a veneer. The repetition perplexity of 3.46 against the official 26,314 says our adapter left the underlying distribution essentially untouched.
-- Data composition matters more than data volume at small scale, and in both directions. 158 instruction-following examples were enough for one-word answers and not for bullet lists; 598 safety examples without a counterweight produced spurious refusals. Neither of those is a volume problem, and neither would be visible without the mixture's composition being public.
+- Data composition matters more than data volume, and it explains every result above. 158 precise-instruction examples were enough for one-word answers and not for bullet lists. 598 safety examples without a counterweight produced spurious refusals. 114,000 mathematics examples moved GSM8K 14.5 points while leaving MMLU untouched. Three different outcomes, one mechanism: you get what is in the mixture, roughly in proportion to how much of it there is.
 
-That last point is the one I did not expect to be writing. The experiment was designed to show that instruction tuning is a smaller change than it is usually described as, and it does show that. But the thing that actually determined our model's behavior was not the architecture, the rank, the learning rate, or even the amount of data. It was which 4,000 examples we happened to draw.
+That last point is the one I did not expect to be writing, and the capability benchmarks are what turned it from an observation into the post's conclusion. The experiment was designed to show that instruction tuning is a smaller change than it is usually described as, and in one sense it does: the architecture does not change, the loss does not change, general knowledge does not change. But "smaller" is the wrong axis. What actually determined this model's behavior — its format, its refusals, its arithmetic — was not the architecture, the rank, the learning rate, or even the amount of data. It was which examples were in the pile.
 
 ---
 
@@ -1440,13 +1483,14 @@ Worth keeping separate from the corrections, because these are things the experi
 1. **Our fine-tune is a veneer, and perplexity proves it.** Repetition perplexity: base 4.37, ours 3.46, official SFT 26,313. Four thousand LoRA examples left the underlying distribution untouched — slightly *more* degenerate than base — while installing most of the surface behavior (75% of the official stopping rate). The alignment tax asymmetry follows: ours pays almost none (9.28 vs base 9.19) precisely because it changed almost nothing. "SFT redistributes, LoRA decorates" is the sharpest claim in the post and it came out of a control sample I added as an afterthought.
 2. **Base-model loops are a distribution fact, not a decoding artifact.** `the the the the` scores perplexity 4.37 against 9.19 for real prose — repetition is *more probable than language*. That explains Experiment B's quadruple-printed function, and it explains why instruct models do not loop. Greedy decoding exposes loops rather than causing them.
 3. **Data composition dominated everything at this scale.** 158 instruction-following examples sufficed for one-word answers (66.7%) and bought literally nothing on three-bullet lists (0/16, identical to base). 598 refusal-shaped examples — 15% of the sample, across three subsets I had not thought to count — produced spurious apologetic refusals on a request to write a poem. Both are composition effects, not volume effects, and neither is visible unless the mixture's provenance is public. This is now the post's closing argument.
-4. **Format compliance is not one faculty.** Cheap constraints (brevity, avoiding a character) transferred nearly free; "exactly three lines starting with `- `" did not transfer at all. The single aggregate score hid this completely until broken out per constraint.
+4. **SFT does improve a task its data covers, which broke the thesis as first written.** GSM8K: base 25.0%, ours 29.0%, official SFT 39.5% — the official gain is +14.5 at z = 3.1, not noise. MMLU is flat across all three (42.3 / 41.4 / 41.1), so no general knowledge moves. The mixture holds ~114,000 worked-mathematics examples, 13% of it, so this is ordinary supervised learning on in-domain data rather than anything mystical about instruction tuning. "It does not make the model smarter" was too strong and is now "it adds no general knowledge, and improves what its data covers." Eight-shot prompting gives the base model the GSM8K format for free, so the gap is arithmetic, not presentation.
+5. **Format compliance is not one faculty.** Cheap constraints (brevity, avoiding a character) transferred nearly free; "exactly three lines starting with `- `" did not transfer at all. The single aggregate score hid this completely until broken out per constraint.
 
 ## Still open
 
 - ~~**Companion code** (open question 3).~~ Resolved: `tools/olmo-sft/` in this repo, following the `tools/figures/` precedent, with a README. Started — `check_env.py` and `verify_tokenizer.py` are in. A notebook can be derived from the scripts later if it seems worth it; the scripts are the source of truth.
 - ~~**Hardware.**~~ Resolved. NVIDIA RTX A4000, 15.6 GiB usable — conveniently the budget the post claims everything fits in. Environment at `~/.venvs/olmo-sft`, pins in `tools/olmo-sft/requirements.txt`, smoke test `tools/olmo-sft/check_env.py`. The `nvidia-smi` "Driver/library version mismatch" turned out **not** to block CUDA: a stale kernel module (615.71.09 resident against 615.78.08 on disk) breaks NVML, whose version check is stricter than the CUDA driver API's, while `torch.cuda` works normally across a same-branch mismatch. Verified by loading the model and generating, not by `is_available()`. A reboot would restore `nvidia-smi` for VRAM monitoring but is not a prerequisite. Diagnosis recorded in `tools/olmo-sft/README.md`.
-- **LoRA target modules.** Attention-only vs. attention+MLP. Numbers for both are in the post; the choice is not made.
+- ~~**LoRA target modules.**~~ Resolved: all seven projections, `q,k,v,o` plus `gate,up,down`. The post gives the parameter cost of both options and says why. The run used it.
 - **Length.** The written sections already run long. If the finished post needs cutting, the KV cache subsection is the most separable piece and could be its own short post.
 
 ## Figure plan
